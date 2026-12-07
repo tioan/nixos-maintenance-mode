@@ -521,6 +521,11 @@ in
           wantedBy = [ "traefik.service" ];
           before = [ "traefik.service" ];
           after = [ "systemd-tmpfiles-setup.service" ];
+          # Every `maintenance on|off` starts this unit once, so switching a
+          # few names in a row exceeds systemd's default start limit (5
+          # starts in 10 s) and the command fails. The sync is idempotent,
+          # cheap and has no Restart=, so there is no loop to guard against.
+          startLimitIntervalSec = 0;
           serviceConfig = {
             Type = "oneshot";
             ExecStart = lib.escapeShellArgs [

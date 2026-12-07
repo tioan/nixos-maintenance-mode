@@ -204,6 +204,16 @@ pkgs.testers.runNixOSTest {
             "curl -sf -H 'Host: c.example.com' http://127.0.0.1:8080/ | grep -q 'backend ok'"
         )
 
+    with subtest("many switches in a row stay below the start limit"):
+        # Each on/off starts maintenance-traefik-sync.service; systemd's
+        # default limit is 5 starts in 10 s.
+        for _ in range(6):
+            machine.succeed("maintenance on c.example.com Burst")
+            machine.succeed("maintenance off c.example.com")
+        machine.wait_until_succeeds(
+            "curl -sf -H 'Host: c.example.com' http://127.0.0.1:8080/ | grep -q 'backend ok'"
+        )
+
     with subtest("the command warns about unknown names"):
         out = machine.succeed("maintenance on nope.example.com 2>&1")
         assert "not a maintenance name" in out, out
